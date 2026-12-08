@@ -670,8 +670,15 @@ function drawQ(){
       <div class="fb" id="fb"></div>
       ${opts}
     </div>
-    <div class="tiny" style="text-align:center;margin-top:12px">答错会自动进入错题本</div>`;
+    <div class="tiny" style="text-align:center;margin-top:12px">答错会自动进错题本；解析看完自己点「下一题」</div>`;
 }
+function nextBtn(){
+  const last=Q.i>=Q.list.length-1;
+  return `<div id="nxt" style="margin-top:18px">`+
+    `<button class="btn wide" onclick="nextQ()">${last?'看本轮结果 ›':'下一题 ›'}</button>`+
+    `<div class="tiny" style="text-align:center;margin-top:8px">看完解析再点，不会自动跳题</div></div>`;
+}
+function nextQ(){Q.i++;drawQ();window.scrollTo(0,0);}
 function answerJudge(v){
   const it=Q.list[Q.i];
   const ok = it.a.startsWith('对') ? v==='对' : v==='错';
@@ -682,12 +689,17 @@ function answerJudge(v){
   if(ok){Q.right++;S.right++;}else{markWrong(it.id);}
   S.answered++; srs(it.id, ok?2:0); todayLog().ans++; save();
   $('#o1').disabled=$('#o2').disabled=true;
-  setTimeout(()=>{Q.i++;drawQ();}, ok?650:1500);
+  if(v==='对')$('#o1').classList.add('sel');
+  if(v==='错')$('#o2').classList.add('sel');
+  const qb=document.querySelector('#app .qbox');
+  if(qb && !qb.querySelector('#nxt')) qb.insertAdjacentHTML('beforeend', nextBtn());
+  const fbEl=$('#fb'); if(fbEl) setTimeout(()=>{try{fbEl.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){}},80);
 }
 function reveal(){
   $('#ans').classList.add('on');
   const it=Q.list[Q.i];
   const box=document.createElement('div');
+  box.id='gb';
   box.innerHTML=`<div class="gr3" style="margin-top:14px">
     <button class="btn ghost" onclick="grade(0)">忘了</button>
     <button class="btn ghost" onclick="grade(1)">模糊</button>
@@ -698,7 +710,8 @@ function grade(g){
   const it=Q.list[Q.i];
   if(g===2){Q.right++;S.right++;}else if(g===0){markWrong(it.id);}
   S.answered++; srs(it.id,g); todayLog().ans++; save();
-  Q.i++; drawQ();
+  const gb=document.getElementById('gb'); if(gb) gb.outerHTML=nextBtn();
+  const ansEl=$('#ans'); if(ansEl) setTimeout(()=>{try{ansEl.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){}},80);
 }
 function markWrong(id){S.wrong[id]=(S.wrong[id]||0)+1;save();}
 function srs(id,g){
@@ -981,7 +994,7 @@ function vMe(){
       学习进度默认只存在本机浏览器；只有你自己点了「上传到云端」（GitHub Gist）时才会离开这台设备。
     </div>
   </div>
-  <div class="tiny" style="text-align:center;margin:18px 0">875 随身学 · 在线版 · v1.8（手机返回键站内返回 / 返回键放大 / 公式规范排版 / 真题题内定位 / 全站搜索 / 模考记分 / 22 章讲义 / 五年真题 211 题全解）</div>`;
+  <div class="tiny" style="text-align:center;margin:18px 0">875 随身学 · 在线版 · v1.9（刷题改成自己点下一题 / 手机返回键站内返回 / 公式规范排版 / 真题题内定位 / 全站搜索 / 模考记分 / 22 章讲义 / 五年真题 211 题全解）</div>`;
   $('#st').onchange=e=>{S.start=e.target.value;save();toast('已更新');};
   $('#ex').onchange=e=>{S.exam=e.target.value;save();toast('已更新');};
 }
