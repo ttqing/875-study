@@ -126,8 +126,18 @@ input:focus,textarea:focus{border-color:var(--pri2)}
 #sheet.on{transform:translateY(0)}
 #sheet .bar{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);
   padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;display:flex;align-items:center;gap:10px;z-index:2}
-#sheet .bar .back{border:0;background:var(--chip);color:var(--ink);border-radius:10px;
-  width:34px;height:34px;font-size:16px;font-family:inherit}
+#sheet .bar .back{border:0;background:var(--chip);color:var(--ink);border-radius:12px;
+  width:42px;height:42px;font-size:21px;line-height:1;font-family:inherit;flex:none;
+  display:inline-flex;align-items:center;justify-content:center}
+/* 页面内返回键：可点区域 42x42 起，视觉与底部按钮一致 */
+.navback{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 18px 8px 12px;
+  font-size:15.5px;font-weight:700;border-radius:13px;background:var(--chip);border-color:transparent}
+#hbk{display:none;align-items:center;justify-content:center;width:40px;height:40px;flex:none;
+  border:0;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;font-size:26px;
+  line-height:1;font-family:ui-serif,"Times New Roman",serif;padding:0 0 4px;cursor:pointer}
+#hbk:active{background:rgba(255,255,255,.32)}
+.navback .ar{font-size:22px;line-height:1;margin-top:-3px;font-family:ui-serif,"Times New Roman",serif}
+.navback:active{transform:scale(.97)}
 #sheet .bar .ti{font-size:15px;font-weight:700;flex:1}
 .kv{background:var(--card);border-radius:14px;padding:13px 14px;box-shadow:var(--shadow);margin-bottom:11px}
 .kv .k{font-size:11.5px;font-weight:700;color:var(--pri);letter-spacing:.4px;margin-bottom:6px}
@@ -249,7 +259,10 @@ html,body{overflow-x:hidden}
 </div></noscript>
 
 <header id="top"><div class="wrap">
-  <div><div class="t1" id="tt">875 随身学</div><div class="t2" id="ts">广东工业大学 · 热工基础</div></div>
+  <div style="display:flex;align-items:center;gap:9px;min-width:0">
+    <button id="hbk" onclick="backGo('home')" aria-label="返回上一页">‹</button>
+    <div style="min-width:0"><div class="t1" id="tt">875 随身学</div><div class="t2" id="ts">广东工业大学 · 热工基础</div></div>
+  </div>
   <div style="text-align:right;display:flex;align-items:center;gap:8px">
     <button onclick="openSearch()" aria-label="全站搜索" style="width:34px;height:34px;border-radius:11px;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:15px;line-height:1">🔍</button>
     <div><div class="chip" id="chip">掌握 0/96</div>
@@ -267,7 +280,7 @@ html,body{overflow-x:hidden}
   <button data-v="me"><span class="ic">我</span>我的</button>
 </nav>
 
-<div id="sheet"><div class="bar"><button class="back" onclick="closeSheet()">‹</button><div class="ti" id="shT"></div></div><div id="shB" class="wrap" style="padding-top:12px"></div></div>
+<div id="sheet"><div class="bar"><button class="back" onclick="closeSheetBack()">‹</button><div class="ti" id="shT"></div></div><div id="shB" class="wrap" style="padding-top:12px"></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -335,9 +348,28 @@ function fmtDate(s){const d=new Date(s+'T00:00:00');return (d.getMonth()+1)+'月
 
 /* ================= 路由 ================= */
 const VIEWS={home:'今日',cards:'知识卡',quiz:'刷题',tpl:'计算模板',me:'我的',plan:'52 周计划',papers:'875 真题地图',formula:'公式墙',lect:'章讲义'};
-function go(v){location.hash='#/'+v;}
+let HD=0;  /* 站内可回退层数：>0 时返回键走 history.back() */
+function go(v){
+  const h='#/'+v;
+  if(location.hash===h){route();window.scrollTo(0,0);return;}
+  HD++;
+  try{history.pushState({h:h,d:HD},'','#/'+v);}catch(e){location.hash=h;}
+  route();
+}
+function backGo(fb){
+  const b=document.getElementById('sheet');
+  if(b && b.classList.contains('on')){closeSheetBack();return;}
+  if(HD>0){history.back();}
+  else{go(fb||'home');}
+}
+function syncBack(){
+  const b=document.getElementById('hbk'); if(!b)return;
+  const r=(location.hash||'').replace(/^#\//,'');
+  b.style.display=(r && r!=='home')?'inline-flex':'none';
+}
 function route(){
   const v=(location.hash.replace(/^#\//,'')||'home');
+  syncBack();
   if(v.indexOf('paper/')===0){
     const rest=v.slice(6), sl=rest.indexOf('/');
     const key= sl<0?rest:rest.slice(0,sl);
@@ -364,7 +396,20 @@ function route(){
   fn();
   window.scrollTo(0,0);
 }
-window.addEventListener('hashchange',route);
+/* 手机返回键 / 手势：命中历史栈就回上一页，绝不直接退出站点 */
+window.addEventListener('popstate',function(e){
+  const d=(e.state&&typeof e.state.d==='number')?e.state.d:0;
+  const b=document.getElementById('sheet');
+  if(b && b.classList.contains('on')){
+    b.classList.remove('on');
+    HD=(e.state&&typeof e.state.d==='number')?d:Math.max(0,HD-1);
+    return;
+  }
+  HD=d;
+  if(!location.hash){try{history.replaceState({h:'#/home',d:0},'','#/home');}catch(err){}HD=0;}
+  route();
+});
+window.addEventListener('hashchange',function(){route();});
 
 /* ================= 首页 ================= */
 function vHome(){
@@ -531,13 +576,31 @@ function openCard(id){
       </div>
       <div class="tiny" style="margin-top:8px">建议：读完点「能讲清」，一周后回来看还能不能默写，能就点「能默写」。</div>
     </div>`;
-  $('#sheet').classList.add('on');
+  openSh();
   todayLog().card=1; save();
   if(st===0) S.cards[id]=1, save(), refreshChip();
 }
 function setCard(id,v){S.cards[id]=+v;save();refreshChip();toast('已记录');setTimeout(()=>{closeSheet();route();},260);}
 function refreshChip(){$('#chip').textContent='掌握 '+mastery()+'/'+CARDS.length;}
-function closeSheet(){$('#sheet').classList.remove('on');}
+function openSh(){
+  const b=$('#sheet');
+  if(!b.classList.contains('on')){
+    try{history.pushState({sheet:1,d:HD+1},'');HD++;}catch(e){}
+  }
+  b.classList.add('on');
+}
+function closeSheet(){            /* 程序性关闭：只收起面板，顺手把垫的历史擦掉 */
+  const b=$('#sheet'); b.classList.remove('on');
+  if(history.state && history.state.sheet){
+    HD=Math.max(0,HD-1);
+    try{history.replaceState({h:location.hash,d:HD},'');}catch(e){}
+  }
+}
+function closeSheetBack(){        /* 点 × 或按手机返回：退掉垫的那条，回到原页面 */
+  const b=$('#sheet');
+  if(b.classList.contains('on') && history.state && history.state.sheet){history.back();return;}
+  b.classList.remove('on');
+}
 
 /* ================= 刷题 ================= */
 let Q={list:[],i:0,mode:'judge',revealed:false,right:0,log:[]};
@@ -675,7 +738,7 @@ function openWrong(){
       <span class="pill">${TYPE[x.type]}</span></div>`).join('')}</div>
     <div style="margin-top:14px"><button class="btn wide" onclick="startQuiz('wrong')">连做一遍错题</button></div>`
     : '<div class="empty">还没有错题，先去刷一组判断题吧</div>';
-  $('#sheet').classList.add('on');
+  openSh();
 }
 let bf='all';
 function setBankFilter(f){bf=f;openBank();}
@@ -695,7 +758,7 @@ function openBank(){
         <div class="sc full" style="display:none;white-space:normal;margin-top:6px">${fx(b.text)}</div>
         <div class="sc">${esc(b.type)} · ${esc(b.no)}${b.dup?'　'+esc(b.dup):''}${b.kp?'　'+esc(b.kp):''}</div></div>
     </div>`).join('')}</div>`;
-  $('#sheet').classList.add('on');
+  openSh();
 }
 
 /* ================= 模板 ================= */
@@ -934,7 +997,7 @@ function exportData(){
   $('#shB').innerHTML=`<div class="kv"><div class="k">复制下面全部文本保存</div>
     <textarea rows="7" id="ex">${esc(t)}</textarea></div>
     <button class="btn wide" onclick="copyTxt('ex')">一键复制</button>`;
-  $('#sheet').classList.add('on');
+  openSh();
 }
 function importData(){
   $('#shT').textContent='导入进度';
@@ -942,7 +1005,7 @@ function importData(){
     <textarea rows="7" id="im" placeholder='{"start":...}'></textarea></div>
     <button class="btn wide red" onclick="doImport()">覆盖导入</button>
     <div class="tiny" style="margin-top:10px">会覆盖当前进度，请确认。</div>`;
-  $('#sheet').classList.add('on');
+  openSh();
 }
 function doImport(){
   try{const o=JSON.parse($('#im').value);S=Object.assign(DEF(),o);save();closeSheet();route();toast('导入成功');}
@@ -1011,7 +1074,7 @@ function vPlan(){
   const doneW=Object.keys(S.weeks).filter(k=>S.weeks[k]).length;
   $('#chip').textContent='掌握 '+mastery()+'/'+CARDS.length;
   $('#app').innerHTML=`
-  <div class="row" style="margin-top:14px"><button class="btn line" style="padding:6px 12px;font-size:13px" onclick="go('home')">‹ 返回</button>
+  <div class="row" style="margin-top:14px"><button class="btn line navback" onclick="backGo('home')"><span class="ar">‹</span> 返回</button>
     <div class="tiny" style="flex:1;text-align:right">自动定位：第 ${cur.w} 周 · 已完成 ${doneW}/52 周</div></div>
   <div class="card" style="margin-top:10px;border-left:4px solid var(--pri)">
     <div class="between"><div><div class="tiny">第 ${cur.w} 周 · ${esc(cur.phase)}</div>
@@ -1075,7 +1138,7 @@ function vPapers(){
   const keys=['875-2022','875-2023','875-2024','875-2025','875-2026'];
   $('#chip').textContent='掌握 '+mastery()+'/'+CARDS.length;
   $('#app').innerHTML=`
-  <div class="row" style="margin-top:14px"><button class="btn line" style="padding:6px 12px;font-size:13px" onclick="go('home')">‹ 返回</button>
+  <div class="row" style="margin-top:14px"><button class="btn line navback" onclick="backGo('home')"><span class="ar">‹</span> 返回</button>
     <div class="tiny" style="flex:1;text-align:right">5 套整卷 · ${IDX.length} 题逐题拆解</div></div>
   <div class="sec">卷面结构（五年一致）</div>
   <div class="card">
@@ -1106,7 +1169,7 @@ function vPapers(){
       ${qn?`<div class="prog"><i style="width:${Math.round(qd/qn*100)}%"></i></div>
       <div class="tiny" style="margin-top:5px">看过答案 ${qs} 题 · 点「开始精解」逐题做、逐题对答案</div>`:''}
       <div class="gr2" style="margin-top:10px">
-        <button class="btn" style="padding:9px;font-size:13px" onclick="location.hash='#/paper/${key}'">开始精解</button>
+        <button class="btn" style="padding:9px;font-size:13px" onclick="go('paper/${key}')">开始精解</button>
         <button class="btn ghost" style="padding:9px;font-size:13px" onclick="openPaper('${key}')">考点索引</button>
       </div>
     </div>`;
@@ -1127,7 +1190,7 @@ function openPaper(key){
           <div class="nm">${esc(r.brief)}<div class="sc">${esc((CARD[r.kp]||{}).name||r.kp)}${r.score?'　'+r.score+' 分':''}</div></div>
         </div>`).join('')}</div>`;}).join('')}
     <div class="tiny" style="margin:12px 0 20px">选做题会同时出现 A、B 两条；填空题分值按空数估算，用于定位重点，不必逐分核对。</div>`;
-  $('#sheet').classList.add('on');
+  openSh();
 }
 
 /* ================= 875 真题精解（原题 + 标准答案） ================= */
@@ -1245,7 +1308,7 @@ function vPaperFull(p,target){
   pf.paper=p; pf.type='all'; pf.target=target||'';
   $('#app').innerHTML=`
   <div class="row" style="margin-top:14px">
-    <button class="btn line" style="padding:6px 12px;font-size:13px" onclick="go('papers')">‹ 真题地图</button>
+    <button class="btn line navback" onclick="backGo('papers')"><span class="ar">‹</span> 真题地图</button>
     <div class="tiny" style="flex:1;text-align:right" id="psum"></div></div>
   <div class="row" style="margin-top:8px;gap:8px">
     <button class="btn ghost" style="flex:1;padding:7px;font-size:13px" onclick="openMock('${p}')">记录本卷得分</button>
@@ -1307,7 +1370,7 @@ function openMock(p){
     </div></div>
     <div class="tiny" style="margin-top:8px">记录下来的分数会进「我的 → 模考记录」，用来判断每周该补哪一块。</div>
     ${hist.length?'<div class="sec">这套卷的历史</div>'+hist.map(function(m){return '<div class="between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="tiny">'+esc(m.d)+'</span><b>'+m.v+' 分</b></div>';}).join(''):''}`;
-  $('#sheet').classList.add('on');
+  openSh();
 }
 function mockSave(p){
   const f=[['填','填空',40],['判','判断',20],['简','简答',20],['综','综合',30],['算','计算',40]];
@@ -1334,7 +1397,7 @@ function calHtml(){
 function openSearch(){
   $('#shT').textContent='全站搜索';
   $('#shB').innerHTML='<div class="srch" style="margin-top:0"><span>🔍</span><input id="sqi" placeholder="搜知识点、公式、真题、讲义、模板" autofocus></div><div id="sqr" style="margin-top:12px"></div>';
-  $('#sheet').classList.add('on');
+  openSh();
   const el=$('#sqi'); el.addEventListener('input',function(){drawSearch(el.value);});
   drawSearch('');
 }
@@ -1417,7 +1480,7 @@ function vLectOne(mid){
   const done=(S.lect||{})[mid];
   $('#app').innerHTML=`
   <div style="margin-top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-    <button class="btn ghost" style="padding:6px 12px;font-size:13px" onclick="go('lect')">‹ 22 章目录</button>
+    <button class="btn ghost navback" onclick="backGo('lect')"><span class="ar">‹</span> 22 章目录</button>
     <span class="tiny">${esc(l.subj)} · 建议 ${l.hours}h · 关联知识卡 ${(l.kps||[]).length} 条</span>
   </div>
   <div class="kv" style="margin-top:10px">
@@ -1562,7 +1625,7 @@ function backupCode(){
       <textarea rows="6" id="bkc">${esc(b64)}</textarea></div>
       <button class="btn wide" onclick="copyTxt('bkc')">一键复制备份码</button>
       <div class="tiny" style="margin-top:10px">这是一段纯文本，微信发给自己的文件传输助手也行。新设备打开网站 →「我的 → 粘贴恢复」就能接上进度。</div>`;
-    $('#sheet').classList.add('on');
+    openSh();
   }catch(e){toast('生成失败');}
 }
 function restoreCode(){
@@ -1571,7 +1634,7 @@ function restoreCode(){
     <textarea rows="6" id="bki" placeholder="粘贴备份码…"></textarea></div>
     <button class="btn wide red" onclick="doCode()">覆盖导入</button>
     <div class="tiny" style="margin-top:10px">会覆盖当前进度。</div>`;
-  $('#sheet').classList.add('on');
+  openSh();
 }
 function doCode(){
   try{
@@ -1590,7 +1653,20 @@ function restoreSnap(i){
 
 /* ================= 启动 ================= */
 document.querySelectorAll('#tab button').forEach(b=>b.onclick=()=>go(b.dataset.v));
-if(!location.hash) location.hash='#/home';
+/* 历史栈初始化：深链进站时先垫一条「首页」，保证第一次按返回键是站内返回 */
+(function(){
+  const cur=location.hash||'#/home';
+  try{
+    if(cur!=='#/home'){
+      history.replaceState({h:'#/home',d:0},'','#/home');
+      history.pushState({h:cur,d:1},'',cur);
+      HD=1;
+    }else{
+      history.replaceState({h:'#/home',d:0},'','#/home');
+      HD=0;
+    }
+  }catch(e){}
+})();
 route();
 if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
   window.addEventListener('load',function(){
