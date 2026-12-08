@@ -859,7 +859,7 @@ function vMe(){
       学习进度默认只存在本机浏览器；只有你自己点了「上传到云端」（GitHub Gist）时才会离开这台设备。
     </div>
   </div>
-  <div class="tiny" style="text-align:center;margin:18px 0">875 随身学 · 在线版 · v1.4（五年真题原题+标准答案 / 52 周计划 / 三色复盘 / 云备份）</div>`;
+  <div class="tiny" style="text-align:center;margin:18px 0">875 随身学 · 在线版 · v1.5（2022—2026 五年真题 211 题全解 / 52 周计划 / 三色复盘 / 云备份）</div>`;
   $('#st').onchange=e=>{S.start=e.target.value;save();toast('已更新');};
   $('#ex').onchange=e=>{S.exam=e.target.value;save();toast('已更新');};
 }
@@ -1081,10 +1081,10 @@ let pf={type:'all',todo:false,paper:''};
 
 function ansHtml(p,t,n){
   const s=SOL[qKey(p,t,n)];
-  if(!s) return '<div class="ans hide"><span class="tiny">这道题的标准答案还在整理中，先点右边「知识卡」看公式与套路。</span></div>';
+  if(!s) return '<div class="ans"><span class="tiny">这道题的标准答案还在整理中，先点右边「知识卡」看公式与套路。</span></div>';
   const h=s.h?`<div class="h"><b>采分点 · </b>${esc(s.h)}</div>`:'';
   const tt=s.t?`<div class="t"><b>易错 · </b>${esc(s.t)}</div>`:'';
-  return `<div class="ans hide"><span class="lab">标准答案</span>${esc(s.a||'')}${h}${tt}</div>`;
+  return `<div class="ans"><span class="lab">标准答案</span>${esc(s.a||'')}${h}${tt}</div>`;
 }
 function qCard(p,q){
   const st=qSt(p,q.type,q.no);
@@ -1110,8 +1110,8 @@ function updPaperStat(p){
 }
 function toggleA(btn){
   const card=btn.closest('.qcard'), k=card.dataset.k, box=card.querySelector('.ans');
-  const willShow=box.classList.contains('hide');
-  box.classList.toggle('hide',!willShow);
+  const willShow=!box.classList.contains('on');
+  box.classList.toggle('on',willShow);
   btn.textContent=willShow?'收起答案':'看答案';
   if(willShow){
     const cur=S.q[k]||0; if(cur<1){S.q[k]=1;save();}
@@ -1160,7 +1160,7 @@ function paperExpand(on){
   document.querySelectorAll('#qlist .qcard').forEach(c=>{
     const box=c.querySelector('.ans'), btn=c.querySelector('.bt-a');
     if(!box) return;
-    box.classList.toggle('hide',!on);
+    box.classList.toggle('on',on);
     if(btn) btn.textContent=on?'收起答案':'看答案';
   });
 }
@@ -1172,7 +1172,7 @@ function paperRandom(){
   if(!card) return;
   card.scrollIntoView({behavior:'smooth',block:'center'});
   const box=card.querySelector('.ans');
-  if(box&&box.classList.contains('hide')){ toggleA(card.querySelector('.bt-a')); }
+  if(box&&!box.classList.contains('on')){ toggleA(card.querySelector('.bt-a')); }
 }
 function vPaperFull(p){
   const rows=qAll(p);
